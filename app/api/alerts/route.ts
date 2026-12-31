@@ -31,6 +31,6 @@ export async function GET() {
 
     return NextResponse.json(alerts)
   } catch (err) {
-    return NextResponse.json({ error: String(err) }, { status: 500 })
+    return NextResponse.json({ error: err instanceof Error ? err.message : (err as { message?: string })?.message ?? 'Unknown error' }, { status: 500 })
   }
 }

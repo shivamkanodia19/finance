@@ -16,6 +16,7 @@ interface ScanResult {
 export function AlertFeed() {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [loading, setLoading] = useState(true)
+  const [offline, setOffline] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [scanResult, setScanResult] = useState<ScanResult | null>(null)
   const [statusFilter, setStatusFilter] = useState('all')
@@ -30,9 +31,15 @@ export function AlertFeed() {
       try {
         const res = await fetch('/api/alerts')
         const data = await res.json()
-        if (!cancelled) setAlerts(Array.isArray(data) ? data : [])
+        if (!cancelled) {
+          setAlerts(Array.isArray(data) ? data : [])
+          setOffline(!res.ok)
+        }
       } catch {
-        if (!cancelled) setAlerts([])
+        if (!cancelled) {
+          setAlerts([])
+          setOffline(true)
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -81,7 +88,7 @@ export function AlertFeed() {
         </div>
         <button
           onClick={triggerScan}
-          disabled={scanning}
+          disabled={scanning || offline}
           className="px-4 py-2 bg-rh-text text-white disabled:opacity-50 rounded-lg text-sm font-medium transition-all hover:bg-rh-text/80 cursor-pointer"
         >
           {scanning ? 'Scanning…' : 'Run Scan'}
@@ -121,9 +128,11 @@ export function AlertFeed() {
           ))
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center">
-            <p className="text-rh-muted text-sm">No alerts match your filters.</p>
+            <p className="text-rh-muted text-sm">
+              {offline ? 'The alerts database is not connected.' : 'No alerts match your filters.'}
+            </p>
             <p className="text-rh-muted/60 text-xs mt-1">
-              {alerts.length === 0 ? 'Run a scan to generate alerts.' : 'Try clearing filters.'}
+              {offline ? 'Scans are off until it is.' : alerts.length === 0 ? 'Run a scan to generate alerts.' : 'Try clearing filters.'}
             </p>
           </div>
         ) : (
